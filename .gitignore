@@ -1,0 +1,12 @@
+# Dependencies
+node_modules/
+
+# Local uploads (temp files)
+uploads/
+
+# Environment — never commit real secrets
+.env
+
+# OS / Editor
+.DS_Store
+*.log

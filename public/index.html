@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Video Script Generator</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --border: #334155;
+      --accent: #0ea5e9;
+      --accent-light: #7dd3fc;
+      --success: #10b981;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --red: #f87171;
+    }
+
+    body {
+      font-family: 'Segoe UI', -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem;
+    }
+
+    /* ---- HEADER ---- */
+    header {
+      text-align: center;
+      margin-bottom: 3rem;
+    }
+
+    header h1 {
+      font-size: 2.4rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #0ea5e9, #06b6d4);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    header p {
+      color: var(--muted);
+      margin-top: 0.5rem;
+      font-size: 1rem;
+    }
+
+    /* ---- UPLOAD CARD ---- */
+    .upload-card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 2rem;
+      margin-bottom: 2rem;
+    }
+
+    .upload-zone {
+      border: 2px dashed var(--accent);
+      border-radius: 10px;
+      padding: 2.5rem 1rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: rgba(14,165,233,0.04);
+      margin-bottom: 1.2rem;
+    }
+
+    .upload-zone:hover, .upload-zone.dragover {
+      background: rgba(14,165,233,0.1);
+      border-color: var(--accent-light);
+    }
+
+    .upload-zone input { display: none; }
+
+    .upload-icon { font-size: 2.5rem; display: block; margin-bottom: 0.8rem; }
+
+    .upload-zone p { color: var(--muted); font-size: 0.9rem; }
+    .upload-zone .highlight { color: var(--accent); font-weight: 600; }
+
+    .file-info {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 1rem;
+      display: none;
+    }
+
+    .file-info strong { color: var(--success); }
+
+    .btn {
+      width: 100%;
+      padding: 0.9rem;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0ea5e9, #06b6d4);
+      color: white;
+      margin-bottom: 0.7rem;
+    }
+
+    .btn-primary:hover:not(:disabled) { opacity: 0.9; transform: translateY(-1px); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--accent);
+      border: 2px solid var(--accent);
+      display: none;
+    }
+
+    .btn-secondary:hover { background: rgba(14,165,233,0.1); }
+
+    .error-box {
+      background: rgba(239,68,68,0.1);
+      border: 1px solid #ef4444;
+      color: var(--red);
+      padding: 0.8rem 1rem;
+      border-radius: 8px;
+      margin-top: 1rem;
+      font-size: 0.9rem;
+      display: none;
+    }
+
+    /* ---- LOADING ---- */
+    .loading {
+      text-align: center;
+      padding: 4rem 1rem;
+    }
+
+    .spinner {
+      width: 44px;
+      height: 44px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+      margin: 0 auto 1.2rem;
+    }
+
+    .loading p { color: var(--muted); font-size: 0.9rem; }
+    .loading .sub { font-size: 0.8rem; margin-top: 0.4rem; opacity: 0.6; }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ---- SCRIPT OUTPUT ---- */
+    .script-output { animation: fadeIn 0.4s ease; }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    .output-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.2rem;
+    }
+
+    .output-header h2 { font-size: 1.2rem; color: var(--muted); font-weight: 500; }
+
+    .copy-all-btn {
+      background: rgba(14,165,233,0.15);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      padding: 0.45rem 1.1rem;
+      border-radius: 7px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .copy-all-btn:hover { background: rgba(14,165,233,0.25); }
+    .copy-all-btn.copied { border-color: var(--success); color: var(--success); background: rgba(16,185,129,0.15); }
+
+    /* ---- CODE BLOCK ---- */
+    .code-wrap {
+      background: #0d1117;
+      border: 1px solid #30363d;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 2rem;
+    }
+
+    .code-bar {
+      background: #161b22;
+      border-bottom: 1px solid #30363d;
+      padding: 0.6rem 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .code-bar span {
+      font-size: 0.78rem;
+      color: #8b949e;
+      font-family: monospace;
+    }
+
+    .code-body {
+      padding: 1.5rem;
+      font-family: 'Fira Code', 'Cascadia Code', 'Consolas', monospace;
+      font-size: 0.88rem;
+      line-height: 1.85;
+      color: #e6edf3;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 70vh;
+      overflow-y: auto;
+    }
+
+    .code-body::-webkit-scrollbar { width: 6px; }
+    .code-body::-webkit-scrollbar-track { background: #0d1117; }
+    .code-body::-webkit-scrollbar-thumb { background: #30363d; border-radius: 3px; }
+
+    /* syntax colours */
+    .tok-heading  { color: #79c0ff; font-weight: 700; }
+    .tok-key      { color: #ff7b72; }
+    .tok-str      { color: #a5d6ff; }
+    .tok-meta     { color: #8b949e; }
+
+    /* ---- AVATAR SECTION ---- */
+    .avatar-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+      display: flex;
+      gap: 1.5rem;
+      align-items: flex-start;
+    }
+
+    .avatar-img-wrap {
+      flex-shrink: 0;
+      width: 180px;
+    }
+
+    .avatar-img {
+      width: 180px;
+      height: 180px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 2px solid var(--border);
+      display: block;
+    }
+
+    .avatar-dl {
+      display: block;
+      margin-top: 0.6rem;
+      text-align: center;
+      background: rgba(14,165,233,0.15);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      padding: 0.4rem 0;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background 0.2s;
+    }
+
+    .avatar-dl:hover { background: rgba(14,165,233,0.28); }
+
+    .avatar-info { flex: 1; }
+
+    .avatar-info h3 {
+      font-size: 1rem;
+      font-weight: 500;
+      color: var(--muted);
+      margin-bottom: 0.8rem;
+    }
+
+    .avatar-desc {
+      font-size: 0.85rem;
+      color: var(--muted);
+      line-height: 1.7;
+      background: #0d1117;
+      border: 1px solid #30363d;
+      border-radius: 7px;
+      padding: 0.8rem 1rem;
+      font-family: monospace;
+    }
+
+    /* ---- FRAMES SECTION ---- */
+    .frames-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    .frames-section h3 {
+      font-size: 1rem;
+      color: var(--muted);
+      font-weight: 500;
+      margin-bottom: 1.2rem;
+    }
+
+    .frames-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      gap: 0.8rem;
+    }
+
+    .frame-item {
+      background: #0d1117;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      overflow: hidden;
+      text-align: center;
+    }
+
+    .frame-thumb {
+      width: 100%;
+      aspect-ratio: 9/16;
+      object-fit: cover;
+      display: block;
+    }
+
+    .frame-thumb-placeholder {
+      width: 100%;
+      aspect-ratio: 9/16;
+      background: #161b22;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      color: #30363d;
+    }
+
+    .frame-footer {
+      padding: 0.5rem;
+    }
+
+    .frame-ts {
+      font-size: 0.72rem;
+      color: #8b949e;
+      margin-bottom: 0.4rem;
+      font-family: monospace;
+    }
+
+    .frame-dl {
+      display: inline-block;
+      width: 100%;
+      background: rgba(14,165,233,0.15);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      padding: 0.3rem 0;
+      border-radius: 5px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background 0.2s;
+    }
+
+    .frame-dl:hover { background: rgba(14,165,233,0.28); }
+
+    .frame-no-upload {
+      font-size: 0.72rem;
+      color: #484f58;
+    }
+
+    /* ---- EMPTY STATE ---- */
+    .empty-state {
+      text-align: center;
+      padding: 5rem 2rem;
+      color: var(--muted);
+    }
+
+    .empty-icon { font-size: 3.5rem; margin-bottom: 1rem; opacity: 0.4; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Video Script Generator</h1>
+      <p>Upload a video — Gemini watches it and produces a full production script</p>
+    </header>
+
+    <div class="upload-card">
+      <div class="upload-zone" id="uploadZone">
+        <span class="upload-icon">🎬</span>
+        <p>Drag & drop your video or <span class="highlight">click to browse</span></p>
+        <p style="margin-top:0.4rem;font-size:0.8rem;">MP4, MOV, WebM — max 1GB</p>
+        <input type="file" id="fileInput" accept="video/*">
+      </div>
+
+      <div class="file-info" id="fileInfo"></div>
+
+      <button class="btn btn-primary" id="uploadBtn" disabled>Analyse Video</button>
+      <button class="btn btn-secondary" id="regenerateBtn">Rewrite with Different Tone</button>
+
+      <div class="error-box" id="errorBox"></div>
+    </div>
+
+    <div id="output">
+      <div class="empty-state">
+        <div class="empty-icon">🎞️</div>
+        <p>Upload a video to generate your script</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let selectedFile = null;
+    let currentResult = null;
+
+    const uploadZone = document.getElementById('uploadZone');
+    const fileInput  = document.getElementById('fileInput');
+    const fileInfo   = document.getElementById('fileInfo');
+    const uploadBtn  = document.getElementById('uploadBtn');
+    const regenBtn   = document.getElementById('regenerateBtn');
+    const outputEl   = document.getElementById('output');
+    const errorBox   = document.getElementById('errorBox');
+
+    uploadZone.addEventListener('click', () => fileInput.click());
+    uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+    uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+    uploadZone.addEventListener('drop', e => { e.preventDefault(); uploadZone.classList.remove('dragover'); pick(e.dataTransfer.files[0]); });
+    fileInput.addEventListener('change', e => { if (e.target.files[0]) pick(e.target.files[0]); });
+    uploadBtn.addEventListener('click', () => selectedFile && process(selectedFile));
+    regenBtn.addEventListener('click', () => {
+      const tone = prompt('Enter tone (e.g. cinematic, energetic, documentary, comedic):');
+      if (tone && currentResult) rewrite(tone);
+    });
+
+    function pick(file) {
+      if (!file.type.startsWith('video/')) return showError('Please select a valid video file');
+      if (file.size > 1024 * 1024 * 1024) return showError('File must be under 1GB');
+      selectedFile = file;
+      fileInfo.innerHTML = `Selected: <strong>${file.name}</strong> (${fmt(file.size)})`;
+      fileInfo.style.display = 'block';
+      uploadBtn.disabled = false;
+      hideError();
+    }
+
+    async function process(file) {
+      uploadBtn.disabled = true;
+      hideError();
+
+      const fd = new FormData();
+      fd.append('video', file);
+
+      showLoading('Uploading to Gemini and analysing the full video…', 'This usually takes 30–60 seconds');
+
+      try {
+        const res = await fetch('/api/upload', { method: 'POST', body: fd });
+        if (!res.ok) { const d = await res.json(); throw new Error(d.error || 'Upload failed'); }
+
+        currentResult = await res.json();
+        renderScript(currentResult.script, currentResult.fileName, currentResult.frames, currentResult.avatarImage);
+        regenBtn.style.display = 'block';
+      } catch (err) {
+        showError(err.message);
+        outputEl.innerHTML = '';
+      } finally {
+        uploadBtn.disabled = false;
+      }
+    }
+
+    async function rewrite(tone) {
+      showLoading(`Rewriting script in "${tone}" tone…`);
+      try {
+        const res = await fetch('/api/regenerate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ fileName: currentResult.fileName, scenes: currentResult.script.scenes, tone })
+        });
+        if (!res.ok) throw new Error('Regeneration failed');
+        const data = await res.json();
+        currentResult.script = data.script;
+        renderScript(currentResult.script, currentResult.fileName, currentResult.frames, currentResult.avatarImage);
+      } catch (err) {
+        showError(err.message);
+      }
+    }
+
+    function buildCopyText(scenes) {
+      return scenes.map((s, i) =>
+        `# Scene ${i + 1}\n\nscript: "${s.script || ''}"\nmeta: ${s.meta || ''}`
+      ).join('\n\n');
+    }
+
+    function syntaxHighlight(scenes) {
+      return scenes.map((s, i) => {
+        const sm = Math.floor((s.startTime||0)/60), ss = (s.startTime||0)%60;
+        const em = Math.floor((s.endTime||0)/60),   es = (s.endTime||0)%60;
+        const time = `${pad(sm)}:${pad(ss)} – ${pad(em)}:${pad(es)}`;
+        return [
+          `<span class="tok-heading"># Scene ${i + 1}</span>  <span class="tok-meta">[${time}]</span>`,
+          ``,
+          `<span class="tok-key">script:</span> <span class="tok-str">"${esc(s.script || '')}"</span>`,
+          `<span class="tok-key">meta:</span>   <span class="tok-meta">${esc(s.meta || '')}</span>`
+        ].join('\n');
+      }).join('\n\n');
+    }
+
+    function renderScript(script, fileName, frames, avatarImage) {
+      const { scenes } = script;
+      const copyText = buildCopyText(scenes);
+      const highlighted = syntaxHighlight(scenes);
+      const hasFrames = frames && frames.length > 0;
+      const hasUploads = hasFrames && frames.some(f => f.cloudinaryUrl);
+
+      let html = `<div class="script-output">`;
+
+      // Avatar image section
+      if (avatarImage) {
+        html += `
+          <div class="avatar-section">
+            <div class="avatar-img-wrap">
+              ${avatarImage.cloudinaryUrl
+                ? `<img class="avatar-img" src="${esc(avatarImage.cloudinaryUrl)}" alt="Generated avatar">`
+                : `<div class="avatar-img" style="background:#161b22;display:flex;align-items:center;justify-content:center;font-size:2.5rem;">👤</div>`
+              }
+              ${avatarImage.downloadUrl
+                ? `<a class="avatar-dl" href="${esc(avatarImage.downloadUrl)}" target="_blank" download>Download Image</a>`
+                : ''
+              }
+            </div>
+            <div class="avatar-info">
+              <h3>Avatar Reference Frame</h3>
+              <p style="color:var(--muted);font-size:0.85rem;line-height:1.6;">Real frame from the video with watermarks and text overlays removed.</p>
+              ${avatarImage.rawUrl
+                ? `<a class="avatar-dl" href="${esc(avatarImage.rawUrl)}" target="_blank" style="display:inline-block;width:auto;padding:0.35rem 0.9rem;margin-top:0.8rem;font-size:0.78rem;">View Raw Frame</a>`
+                : ''
+              }
+            </div>
+          </div>
+        `;
+      }
+
+      // Frames section
+      if (hasFrames) {
+        html += `
+          <div class="frames-section">
+            <h3 style="display:flex;justify-content:space-between;align-items:center;">
+              <span>Key Frames — ${frames.length} extracted</span>
+              ${hasUploads
+                ? `<button class="copy-all-btn" id="downloadAllBtn">Download All Frames</button>`
+                : '<small style="color:#484f58;">add Cloudinary credentials to .env to enable downloads</small>'
+              }
+            </h3>
+            <div class="frames-grid">
+              ${frames.map(f => `
+                <div class="frame-item">
+                  ${f.cloudinaryUrl
+                    ? `<img class="frame-thumb" src="${esc(f.cloudinaryUrl)}" loading="lazy" alt="Frame ${f.index}">`
+                    : `<div class="frame-thumb-placeholder">🎞</div>`
+                  }
+                  <div class="frame-footer">
+                    <div class="frame-ts">~${f.timestamp}s</div>
+                    ${f.downloadUrl
+                      ? `<a class="frame-dl" href="${esc(f.downloadUrl)}" target="_blank" download>Download</a>`
+                      : `<div class="frame-no-upload">not uploaded</div>`
+                    }
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      // Script block
+      html += `
+        <div class="output-header">
+          <h2>production_script.txt</h2>
+          <button class="copy-all-btn" id="copyAllBtn">Copy Script</button>
+        </div>
+        <div class="code-wrap">
+          <div class="code-bar">
+            <span>${esc(fileName)}</span>
+            <span>${scenes.length} scenes</span>
+          </div>
+          <div class="code-body">${highlighted}</div>
+        </div>
+      </div>`;
+
+      outputEl.innerHTML = html;
+
+      if (hasUploads) {
+        document.getElementById('downloadAllBtn').addEventListener('click', async function() {
+          this.textContent = 'Downloading…';
+          this.disabled = true;
+          for (const f of frames.filter(f => f.downloadUrl)) {
+            const a = document.createElement('a');
+            a.href = f.downloadUrl;
+            a.download = `frame_${String(f.index).padStart(3,'0')}_${f.timestamp}s.jpg`;
+            a.target = '_blank';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            await new Promise(r => setTimeout(r, 300));
+          }
+          this.textContent = 'Download All Frames';
+          this.disabled = false;
+        });
+      }
+
+      document.getElementById('copyAllBtn').addEventListener('click', function() {
+        navigator.clipboard.writeText(copyText).then(() => {
+          this.textContent = 'Copied!';
+          this.classList.add('copied');
+          setTimeout(() => { this.textContent = 'Copy Script'; this.classList.remove('copied'); }, 2000);
+        });
+      });
+    }
+
+    function showLoading(msg, sub = '') {
+      outputEl.innerHTML = `
+        <div class="loading">
+          <div class="spinner"></div>
+          <p>${msg}</p>
+          ${sub ? `<p class="sub">${sub}</p>` : ''}
+        </div>
+      `;
+    }
+
+    function showError(msg) { errorBox.textContent = msg; errorBox.style.display = 'block'; }
+    function hideError() { errorBox.style.display = 'none'; }
+    function fmt(b) { return b < 1048576 ? (b/1024).toFixed(1)+' KB' : (b/1048576).toFixed(1)+' MB'; }
+    function pad(n) { return String(n).padStart(2, '0'); }
+    function esc(t) { const d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
+  </script>
+</body>
+</html>
